@@ -1,5 +1,4 @@
-// Cargo.toml: bevy = "0.20", avian3d = "0.8"
-// Units are Roblox studs. WASD to move, hold Space to jump.
+// Units are metres btw, kinda important
 
 // based off of roblox's humanoid character controller bc i like it
 // also this script is entirely claude made, bugs and all. sonnet 5.5.
@@ -7,7 +6,10 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
+use crate::utils::floor_scene;
+
 mod character_controller;
+mod utils;
 
 #[derive(Component)]
 struct Humanoid {
@@ -25,9 +27,10 @@ fn main() {
     App::new()
         .add_plugins((
             DefaultPlugins,
-            PhysicsPlugins::default().with_length_unit(3.57),
+            PhysicsPlugins::default(),
+            character_controller::CharacterControllerPlugin,
         ))
-        .insert_resource(Gravity(Vec3::NEG_Y * 196.2))
+        .insert_resource(Gravity(Vec3::NEG_Y * 9.81))
         .add_systems(Startup, setup)
         .add_systems(FixedUpdate, control)
         .run();
@@ -38,6 +41,7 @@ fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
+    commands.spawn_scene(floor_scene());
     commands.spawn((
         Humanoid {
             walk_speed: 16.0,
@@ -55,26 +59,17 @@ fn setup(
         Mesh3d(meshes.add(Cuboid::new(2.0, 2.0, 1.0))),
         MeshMaterial3d(materials.add(Color::srgb(0.2, 0.5, 0.9))),
     ));
-    // floor and a step
-    for (size, pos) in [
-        (Vec3::new(80.0, 1.0, 80.0), Vec3::new(0.0, -0.5, 0.0)),
-        (Vec3::new(8.0, 1.5, 8.0), Vec3::new(0.0, 0.75, -12.0)),
-    ] {
-        commands.spawn((
-            RigidBody::Static,
-            Collider::cuboid(size.x, size.y, size.z),
-            Transform::from_translation(pos),
-            Mesh3d(meshes.add(Cuboid::from_size(size))),
-            MeshMaterial3d(materials.add(Color::srgb(0.4, 0.4, 0.4))),
-        ));
-    }
+
+    // a light
     commands.spawn((
         DirectionalLight::default(),
         Transform::from_xyz(5.0, 10.0, 5.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
+
+    // a camera
     commands.spawn((
         Camera3d::default(),
-        Transform::from_xyz(0.0, 25.0, 35.0).looking_at(Vec3::ZERO, Vec3::Y),
+        Transform::from_xyz(0.0, 50.0, 25.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
 }
 

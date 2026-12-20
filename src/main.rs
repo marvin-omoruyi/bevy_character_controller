@@ -6,7 +6,7 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
-use crate::utils::floor_scene;
+use crate::utils::{floor_scene, light_scene};
 
 mod character_controller;
 mod utils;
@@ -42,12 +42,14 @@ fn setup(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     commands.spawn_scene(floor_scene());
+    commands.spawn_scene(light_scene());
+
     commands.spawn((
         Humanoid {
             walk_speed: 16.0,
             jump_height: 7.2,
             hip_height: 2.0,
-            max_slope: 89f32.to_radians(),
+            max_slope: 89.0f32.to_radians(),
             jump_cooldown: 0.0,
         },
         RigidBody::Dynamic,
@@ -58,12 +60,6 @@ fn setup(
         Transform::from_xyz(0.0, 6.0, 0.0),
         Mesh3d(meshes.add(Cuboid::new(2.0, 2.0, 1.0))),
         MeshMaterial3d(materials.add(Color::srgb(0.2, 0.5, 0.9))),
-    ));
-
-    // a light
-    commands.spawn((
-        DirectionalLight::default(),
-        Transform::from_xyz(5.0, 10.0, 5.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
 
     // a camera

@@ -1,8 +1,8 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
-use super::controllers;
-use super::sensors;
+use super::ControllerState;
+use super::sensors::ground_sensor::GroundSensor;
 
 // will serve as the 'orchestrator' for the controllers.
 #[derive(Component, Clone)]
@@ -11,6 +11,7 @@ pub struct ControllerRoot {
     pub movement_speed: f32,
     pub movement_intent: Vec3,
     pub facing_intent: Dir3,
+    pub state: ControllerState,
 }
 
 impl Default for ControllerRoot {
@@ -22,6 +23,8 @@ impl Default for ControllerRoot {
             movement_intent: Vec3::ZERO,
             // the direction they would like to face, not necessarily where they're
             facing_intent: Dir3::NEG_Z,
+            // the state the controller is in rn
+            state: ControllerState::Falling,
         }
     }
 }

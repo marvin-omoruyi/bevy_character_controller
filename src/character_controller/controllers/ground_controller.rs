@@ -1,6 +1,7 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
+use crate::character_controller::ControllerState;
 use crate::character_controller::controller_root::ControllerRoot;
 use crate::character_controller::sensors::ground_sensor::GroundSensor;
 
@@ -27,13 +28,14 @@ impl Default for GroundController {
 
 // forces is a QueryData, and NOT a Component.. apparently... idk why but o.k
 pub fn system(
-    _: Commands,
+    mut commands: Commands,
     mut query: Query<(&ControllerRoot, &GroundController, &GroundSensor, Forces)>,
     gravity: Res<Gravity>,
     time: Res<Time>,
 ) {
     for (controller_root, ground_controller, ground_sensor, mut forces) in &mut query {
-        if ground_sensor.hit_data == None {
+        // only run if we are in the walking state
+        if controller_root.state != ControllerState::Walking {
             continue;
         }
 

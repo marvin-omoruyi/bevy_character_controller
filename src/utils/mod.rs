@@ -17,7 +17,7 @@ pub fn floor_scene() -> impl Scene {
 }
 
 pub fn light_scene() -> impl Scene {
-    let transform = Transform::from_xyz(0., 50., 0.).looking_at(Vec3::ZERO, Vec3::Z);
+    let transform = Transform::from_xyz(0., 10., 0.).looking_at(Vec3::ZERO, Vec3::Z);
 
     bsn! {
         DirectionalLight

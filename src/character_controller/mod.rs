@@ -1,10 +1,12 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
+mod abilities;
 mod controller_root;
 mod controllers;
 mod sensors;
 
+use abilities::*;
 use controllers::*;
 use sensors::*;
 
@@ -13,8 +15,52 @@ pub struct CharacterControllerPlugin;
 impl Plugin for CharacterControllerPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(PreUpdate, controller_root::input_system)
+            .add_systems(PreUpdate, controller_state_machine)
             // adding the plugins that make everything work like yknow
-            .add_plugins((ControllerPlugin, SensorPlugin));
+            .add_plugins((ControllerPlugin, SensorPlugin, AbilityPlugin));
+    }
+}
+
+// states of the controller
+#[derive(Clone, Copy, PartialEq, std::fmt::Debug)]
+pub enum ControllerState {
+    Walking,
+    Jumping,
+    Falling,
+    Inactive,
+}
+
+pub fn controller_state_machine(
+    mut commands: Commands,
+    mut query: Query<(
+        &mut controller_root::ControllerRoot,
+        &ground_sensor::GroundSensor,
+        &jump_ability::JumpAbility,
+        Forces,
+    )>,
+) {
+    for (mut controller_root, ground_sensor, jump_ability, forces) in &mut query {
+        let old_state = controller_root.state;
+
+        let new_state;
+
+        if ground_sensor.hit_data == None {
+            new_state = ControllerState::Falling
+        } else {
+            if jump_ability.active == true {
+                new_state = ControllerState::Jumping
+            } else {
+                new_state = ControllerState::Walking
+            }
+        }
+
+        // no reassigning just to avoid nonsense idk
+        if new_state == old_state {
+            continue;
+        } else {
+            println!("new state {:?}", new_state);
+            controller_root.state = new_state;
+        }
     }
 }
 
@@ -26,24 +72,28 @@ pub fn character_scene() -> impl Scene {
         controller_root::ControllerRoot
 
         // controllers
-        controllers::ground_controller::GroundController
+        ground_controller::GroundController
+        air_controller::AirController
 
         // sensors
-        sensors::ground_sensor::GroundSensor
+        ground_sensor::GroundSensor
+
+        // abilities
+        jump_ability::JumpAbility
 
         // physics stuff
         Collider::sphere(1.)
         SleepingDisabled
         RigidBody::Dynamic
-        Friction::new(0.0)
+        Friction::new(1.)
         LockedAxes::ROTATION_LOCKED
 
         // transform
         Transform
 
         // beauty
-        Mesh3d(asset_value(Sphere::new(1.)))
-        MeshMaterial3d<StandardMaterial>(asset_value(Color::srgba(1., 1., 0., 0.5)))
+        Mesh3d(asset_value(Sphere::new(0.5)))
+        MeshMaterial3d<StandardMaterial>(asset_value(Color::srgba(1., 0., 0., 1.)))
     }
 }
 

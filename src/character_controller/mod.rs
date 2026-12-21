@@ -1,41 +1,20 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
-mod ground_sensor;
-mod walk;
+mod controller_root;
+mod controllers;
+mod sensors;
+
+use controllers::*;
+use sensors::*;
 
 pub struct CharacterControllerPlugin;
 
 impl Plugin for CharacterControllerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, char_controller)
-            .add_systems(Startup, walk::walk_system);
-    }
-}
-
-fn char_controller(mut commands: Commands) {
-    commands.spawn_scene(character_scene());
-}
-
-// will serve as the 'orchestrator' for the controllers.
-#[derive(Component, Clone)]
-#[require(Collider)]
-pub struct ControllerManager {
-    pub movement_speed: f32,
-    pub movement_intent: Vec3,
-    pub facing_intent: Dir3,
-}
-
-impl Default for ControllerManager {
-    fn default() -> Self {
-        ControllerManager {
-            // will be a multiplier for controllers
-            movement_speed: 2.5, // in m/s
-            // norm is 0 to 1, for analogue devices
-            movement_intent: Vec3::ZERO,
-            // the direction they would like to face, not necessarily where they're
-            facing_intent: Dir3::NEG_Z,
-        }
+        app.add_systems(PreUpdate, controller_root::input_system)
+            // adding the plugins that make everything work like yknow
+            .add_plugins((ControllerPlugin, SensorPlugin));
     }
 }
 
@@ -43,11 +22,14 @@ impl Default for ControllerManager {
 pub fn character_scene() -> impl Scene {
     bsn! {
         #Character
-        // controller stuff
-        ControllerManager
+        // controller manager
+        controller_root::ControllerRoot
+
+        // controllers
+        controllers::ground_controller::GroundController
 
         // sensors
-        ground_sensor::GroundSensor
+        sensors::ground_sensor::GroundSensor
 
         // physics stuff
         Collider::sphere(1.)
@@ -61,7 +43,7 @@ pub fn character_scene() -> impl Scene {
 
         // beauty
         Mesh3d(asset_value(Sphere::new(1.)))
-        MeshMaterial3d<StandardMaterial>(asset_value(Color::srgba(1., 0., 0., 0.5)))
+        MeshMaterial3d<StandardMaterial>(asset_value(Color::srgba(1., 1., 0., 0.5)))
     }
 }
 

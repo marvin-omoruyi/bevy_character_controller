@@ -1,7 +1,7 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
-use super::ControllerManager;
+use crate::character_controller::controller_root::ControllerRoot;
 
 #[derive(Component, Clone)]
 pub struct GroundSensor {
@@ -15,7 +15,7 @@ impl Default for GroundSensor {
         GroundSensor {
             filter: SpatialQueryFilter::default(),
             config: ShapeCastConfig {
-                max_distance: 0.5,
+                max_distance: 2.5,
                 ..Default::default()
             },
             hit_data: None,
@@ -23,32 +23,26 @@ impl Default for GroundSensor {
     }
 }
 
-pub fn ground_sensor_system(
-    mut commands: Commands,
+pub fn system(
+    _: Commands,
     spatial_query: SpatialQuery,
-    mut query: Query<(&Collider, &mut GroundSensor, &Transform), With<ControllerManager>>,
+    mut query: Query<(Entity, &Collider, &mut GroundSensor, &Transform), With<ControllerRoot>>,
 ) {
-    for (collider, mut sensor, transform) in &mut query {
+    for (entity, collider, mut sensor, transform) in &mut query {
+        // send a shapecast
         let ground_query = spatial_query.cast_shape(
             collider,
             transform.translation,
             transform.rotation,
             Dir3::NEG_Y,
             &sensor.config,
-            &sensor.filter,
+            &SpatialQueryFilter::from_excluded_entities([entity]),
         );
 
+        // store the result in the sensor.
         match ground_query {
             Some(hit_data) => sensor.hit_data = Some(hit_data),
             None => sensor.hit_data = None,
-        }
-    }
-}
-
-pub fn ground_sensor_scene() -> impl Scene {
-    bsn! {
-        ShapeCaster {
-
         }
     }
 }
